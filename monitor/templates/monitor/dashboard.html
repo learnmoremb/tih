@@ -1,0 +1,217 @@
+{% extends "monitor/base.html" %}
+{% block title %}Dashboard — FIM Monitor{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block topbar_extra %}
+  {% if open_alerts %}
+    <a href="{% url 'alerts' %}" class="btn btn-danger">
+      🔔 <span id="alert-count">{{ open_alerts }}</span> open alert{{ open_alerts|pluralize }}
+    </a>
+  {% else %}
+    <span id="alert-count" style="display:none">0</span>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+
+<!-- What changed recently -->
+<div class="card" style="margin-bottom:20px">
+  <div class="card-header">
+    <h2>🕐 What Changed Recently</h2>
+    <a href="{% url 'events' %}" class="btn btn-primary">See all changes →</a>
+  </div>
+  <div class="card-body">
+    {% if last_changed %}
+    <div style="display:flex;flex-direction:column">
+      {% for e in last_changed %}
+      <a href="{% url 'events' %}?q={{ e.filename }}" class="quick-change-row {% if e.is_malicious %}quick-danger{% endif %}">
+        <span class="ev ev-{{ e.event_type }}" style="flex-shrink:0;width:72px;text-align:center">{{ e.event_type }}</span>
+        <div style="flex:1;min-width:0">
+          <div class="qc-name">{{ e.filename }}</div>
+          <div class="qc-path">{{ e.dir_path }}/</div>
+        </div>
+        <span class="sev sev-{{ e.severity }}" style="flex-shrink:0">{{ e.severity }}</span>
+        <span class="qc-time">{{ e.timestamp|date:"H:i:s" }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:32px;color:var(--muted);font-size:13px">
+      No file changes yet — modify a file in <code>/Users/dev_cs/Documents/pr</code>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Stat row -->
+<div class="stat-row">
+  <div class="stat-card c-blue-card">
+    <div class="label">Total Events</div>
+    <div class="value c-blue">{{ total_events }}</div>
+    <div class="sub">All time</div>
+  </div>
+  <div class="stat-card c-red-card">
+    <div class="label">Malicious</div>
+    <div class="value c-red">{{ malicious_count }}</div>
+    <div class="sub">RF flagged</div>
+  </div>
+  <div class="stat-card c-yellow-card">
+    <div class="label">Open Alerts</div>
+    <div class="value c-yellow">{{ open_alerts }}</div>
+    <div class="sub">Need triage</div>
+  </div>
+  <div class="stat-card c-orange-card">
+    <div class="label">Critical</div>
+    <div class="value c-orange">{{ severity_counts.critical|default:0 }}</div>
+    <div class="sub">Events</div>
+  </div>
+  <div class="stat-card c-yellow-card">
+    <div class="label">High</div>
+    <div class="value c-yellow">{{ severity_counts.high|default:0 }}</div>
+    <div class="sub">Events</div>
+  </div>
+  <div class="stat-card c-green-card">
+    <div class="label">Low</div>
+    <div class="value c-green">{{ severity_counts.low|default:0 }}</div>
+    <div class="sub">Auto-triaged</div>
+  </div>
+</div>
+
+<!-- Scan info bar -->
+{% if last_scan %}
+<div class="info-bar">
+  <div class="info-dot"></div>
+  <span>Last scan: <strong>{{ last_scan.started_at|date:"Y-m-d H:i" }}</strong></span>
+  <span>Files scanned: <strong>{{ last_scan.files_scanned }}</strong></span>
+  <span>Anomalies: <strong style="color:var(--yellow)">{{ last_scan.anomalies_found }}</strong></span>
+  <span>Watching: <strong>/Users/dev_cs/Documents/pr</strong></span>
+</div>
+{% endif %}
+
+<!-- Two-column cards -->
+<div class="grid-2">
+
+  <!-- Live feed -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Live Event Feed</h2>
+      <span class="pill">Real-time</span>
+    </div>
+    <div class="card-body">
+      <div id="live-feed">
+        <div class="feed-empty">Waiting for file events…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Severity breakdown -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Severity Breakdown</h2>
+    </div>
+    <div class="card-body" style="padding:20px">
+      {% with total=total_events %}
+      {% if total > 0 %}
+
+        {% with c=severity_counts.critical|default:0 %}
+        <div class="prog-row">
+          <div class="prog-label">
+            <span class="sev sev-critical">Critical</span>
+            <span class="prog-count">{{ c }}</span>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" style="width:{% widthratio c total 100 %}%;background:#f47067"></div>
+          </div>
+        </div>
+        {% endwith %}
+
+        {% with c=severity_counts.high|default:0 %}
+        <div class="prog-row">
+          <div class="prog-label">
+            <span class="sev sev-high">High</span>
+            <span class="prog-count">{{ c }}</span>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" style="width:{% widthratio c total 100 %}%;background:var(--orange)"></div>
+          </div>
+        </div>
+        {% endwith %}
+
+        {% with c=severity_counts.medium|default:0 %}
+        <div class="prog-row">
+          <div class="prog-label">
+            <span class="sev sev-medium">Medium</span>
+            <span class="prog-count">{{ c }}</span>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" style="width:{% widthratio c total 100 %}%;background:var(--yellow)"></div>
+          </div>
+        </div>
+        {% endwith %}
+
+        {% with c=severity_counts.low|default:0 %}
+        <div class="prog-row">
+          <div class="prog-label">
+            <span class="sev sev-low">Low</span>
+            <span class="prog-count">{{ c }}</span>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" style="width:{% widthratio c total 100 %}%;background:var(--green)"></div>
+          </div>
+        </div>
+        {% endwith %}
+
+      {% else %}
+        <div style="text-align:center;color:var(--muted);padding:40px 0;font-size:13px">
+          No events yet — start monitoring to see data
+        </div>
+      {% endif %}
+      {% endwith %}
+    </div>
+  </div>
+
+</div>
+
+<!-- Recent events table -->
+<div class="card">
+  <div class="card-header">
+    <h2>Recent File Events</h2>
+    <a href="{% url 'events' %}" class="btn btn-primary">View all →</a>
+  </div>
+  <div class="card-body tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Type</th>
+          <th>File Path</th>
+          <th>Severity</th>
+          <th>Confidence</th>
+          <th>Triaged</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in recent_events %}
+        <tr>
+          <td class="mono" style="color:var(--muted)">{{ e.timestamp|date:"H:i:s" }}</td>
+          <td><span class="ev ev-{{ e.event_type }}">{{ e.event_type }}</span></td>
+          <td class="mono path-cell" title="{{ e.file_path }}">{{ e.file_path }}</td>
+          <td><span class="sev sev-{{ e.severity }}">{{ e.severity }}</span></td>
+          <td class="mono" style="color:var(--muted)">{% if e.confidence %}{{ e.confidence|floatformat:2 }}{% else %}—{% endif %}</td>
+          <td>
+            {% if e.triaged %}
+              <span style="color:var(--green);font-size:12px;font-weight:600">✓ Yes</span>
+            {% else %}
+              <span style="color:var(--orange);font-size:12px">● No</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td class="empty" colspan="6">No events recorded yet. File changes in Documents will appear here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,248 @@
+{% extends "monitor/base.html" %}
+{% block title %}Events — FIM Monitor{% endblock %}
+{% block page_title %}File Changes{% endblock %}
+
+{% block topbar_extra %}
+  <span style="font-size:12px;color:var(--muted)">
+    Watching <strong style="color:var(--text)">/Users/dev_cs/Documents/pr</strong>
+  </span>
+{% endblock %}
+
+{% block content %}
+
+<!-- Search + filter bar -->
+<div class="filter-bar">
+  <form method="get" style="display:contents">
+
+    <!-- Search input -->
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input
+        type="text"
+        name="q"
+        value="{{ q }}"
+        placeholder="Search by filename or path…"
+        class="search-input"
+        autofocus
+      >
+      {% if q %}<a href="?" class="search-clear">✕</a>{% endif %}
+    </div>
+
+    <!-- Event type pills -->
+    <div class="filter-pills">
+      <a href="?q={{ q }}&range={{ active_range }}{% if malicious_only %}&malicious=1{% endif %}"
+         class="fpill {% if not active_type %}fpill-active{% endif %}">All</a>
+      <a href="?q={{ q }}&type=created&range={{ active_range }}{% if malicious_only %}&malicious=1{% endif %}"
+         class="fpill ev-created {% if active_type == 'created' %}fpill-active{% endif %}">Created</a>
+      <a href="?q={{ q }}&type=modified&range={{ active_range }}{% if malicious_only %}&malicious=1{% endif %}"
+         class="fpill ev-modified {% if active_type == 'modified' %}fpill-active{% endif %}">Modified</a>
+      <a href="?q={{ q }}&type=deleted&range={{ active_range }}{% if malicious_only %}&malicious=1{% endif %}"
+         class="fpill ev-deleted {% if active_type == 'deleted' %}fpill-active{% endif %}">Deleted</a>
+      <a href="?q={{ q }}&type=moved&range={{ active_range }}{% if malicious_only %}&malicious=1{% endif %}"
+         class="fpill ev-moved {% if active_type == 'moved' %}fpill-active{% endif %}">Moved</a>
+    </div>
+
+    <!-- Time range pills -->
+    <div class="filter-pills">
+      <a href="?q={{ q }}&type={{ active_type }}{% if malicious_only %}&malicious=1{% endif %}"
+         class="fpill {% if not active_range %}fpill-active{% endif %}">All time</a>
+      <a href="?q={{ q }}&type={{ active_type }}&range=1h{% if malicious_only %}&malicious=1{% endif %}"
+         class="fpill {% if active_range == '1h' %}fpill-active{% endif %}">Last 1h</a>
+      <a href="?q={{ q }}&type={{ active_type }}&range=24h{% if malicious_only %}&malicious=1{% endif %}"
+         class="fpill {% if active_range == '24h' %}fpill-active{% endif %}">Today</a>
+      <a href="?q={{ q }}&type={{ active_type }}&range=7d{% if malicious_only %}&malicious=1{% endif %}"
+         class="fpill {% if active_range == '7d' %}fpill-active{% endif %}">7 days</a>
+    </div>
+
+    <!-- Malicious toggle -->
+    <div class="filter-pills">
+      <a href="?q={{ q }}&type={{ active_type }}&range={{ active_range }}{% if not malicious_only %}&malicious=1{% endif %}"
+         class="fpill fpill-danger {% if malicious_only %}fpill-active{% endif %}">⚠ Malicious only</a>
+    </div>
+
+  </form>
+
+  <span class="result-count">{{ total_count }} result{{ total_count|pluralize }}</span>
+  <a href="{% url 'clear_events' %}" class="btn btn-danger" style="margin-left:auto;flex-shrink:0">🗑 Clear old events</a>
+</div>
+
+{% if request.GET.clearing %}
+<div style="background:rgba(210,153,34,.08);border:1px solid rgba(210,153,34,.3);border-radius:8px;padding:10px 16px;margin-bottom:16px;font-size:13px;color:var(--yellow)">
+  ⏳ Deleting old events in the background — refresh in a few seconds to see the result.
+</div>
+{% endif %}
+
+<!-- Events list -->
+<div class="card">
+  <div class="card-body">
+    {% if events %}
+    <div class="change-list">
+      {% for e in events %}
+      <div class="change-row {% if e.is_malicious %}change-row-danger{% endif %}">
+
+        <!-- Event type + time -->
+        <div class="change-meta">
+          <span class="ev ev-{{ e.event_type }}">{{ e.event_type }}</span>
+          <span class="change-time" title="{{ e.timestamp }}">{{ e.timestamp|date:"H:i:s" }}</span>
+          <span class="change-date">{{ e.timestamp|date:"d M" }}</span>
+        </div>
+
+        <!-- File name (big) + directory path (small) -->
+        <div class="change-file">
+          <span class="change-filename">{{ e.filename }}</span>
+          <span class="change-dir">{{ e.dir_path }}/</span>
+        </div>
+
+        <!-- Badges -->
+        <div class="change-badges">
+          <span class="sev sev-{{ e.severity }}">{{ e.severity }}</span>
+          {% if e.is_malicious %}
+            <span class="sev sev-critical">⚠ malicious</span>
+          {% endif %}
+        </div>
+
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:60px 32px;color:var(--muted)">
+      <div style="font-size:32px;margin-bottom:12px">📂</div>
+      <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:6px">No file changes found</div>
+      {% if q %}
+        <div style="font-size:13px">No results for "<strong>{{ q }}</strong>" — try a different search.</div>
+      {% else %}
+        <div style="font-size:13px">Modify a file in <code>/Users/dev_cs/Documents/pr</code> to see it here.</div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+/* ── Filter bar ── */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+.search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  pointer-events: none;
+}
+.search-input {
+  width: 100%;
+  padding: 7px 32px 7px 32px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+  transition: border-color .15s;
+}
+.search-input:focus { border-color: var(--blue); }
+.search-input::placeholder { color: var(--muted); }
+.search-clear {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 12px;
+  line-height: 1;
+}
+.search-clear:hover { color: var(--text); }
+
+.filter-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+
+.fpill {
+  padding: 4px 11px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  background: transparent;
+  transition: all .12s;
+  white-space: nowrap;
+}
+.fpill:hover { color: var(--text); border-color: var(--muted); }
+.fpill-active { color: var(--text) !important; border-color: var(--blue) !important; background: rgba(88,166,255,.12) !important; }
+.fpill-danger { color: var(--orange); border-color: rgba(247,129,102,.3); }
+.fpill-danger.fpill-active { background: rgba(247,129,102,.12) !important; border-color: var(--orange) !important; }
+
+.result-count { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* ── Change list ── */
+.change-list { display: flex; flex-direction: column; }
+
+.change-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--border);
+  transition: background .1s;
+}
+.change-row:last-child { border-bottom: none; }
+.change-row:hover { background: rgba(255,255,255,.025); }
+.change-row-danger { border-left: 3px solid var(--orange); padding-left: 17px; }
+
+.change-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  width: 80px;
+  text-align: center;
+}
+.change-time { font-family: 'SF Mono', monospace; font-size: 11px; color: var(--muted); }
+.change-date { font-size: 10px; color: var(--muted); opacity: .7; }
+
+.change-file {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.change-filename {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.change-dir {
+  font-family: 'SF Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.change-badges { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; align-items: center; }
+</style>
+
+{% endblock %}

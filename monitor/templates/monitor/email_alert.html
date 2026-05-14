@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<body style="font-family:Arial,sans-serif;background:#0f1117;color:#e0e0e0;padding:20px">
+<div style="max-width:600px;margin:auto;background:#1a1d27;border-radius:8px;padding:24px">
+  <h2 style="color:#fca5a5;border-bottom:1px solid #2a2d3a;padding-bottom:12px">
+    FIM Alert — {{ event.severity|upper }}
+  </h2>
+  <table style="width:100%;border-collapse:collapse;margin-top:16px;font-size:14px">
+    <tr><td style="padding:6px;color:#9ca3af;width:140px">Event Type</td><td style="padding:6px">{{ event.event_type }}</td></tr>
+    <tr><td style="padding:6px;color:#9ca3af">File Path</td><td style="padding:6px;font-family:monospace">{{ event.file_path }}</td></tr>
+    <tr><td style="padding:6px;color:#9ca3af">Timestamp</td><td style="padding:6px">{{ timestamp }}</td></tr>
+    <tr><td style="padding:6px;color:#9ca3af">Severity</td><td style="padding:6px">{{ event.severity|upper }}</td></tr>
+    <tr><td style="padding:6px;color:#9ca3af">RF Confidence</td><td style="padding:6px">{{ confidence_pct }}%</td></tr>
+    <tr><td style="padding:6px;color:#9ca3af">SHA-256</td><td style="padding:6px;font-family:monospace;font-size:12px">{{ event.sha256_hash|default:"N/A" }}</td></tr>
+    <tr><td style="padding:6px;color:#9ca3af">File Entropy</td><td style="padding:6px">{{ event.entropy }}</td></tr>
+    <tr><td style="padding:6px;color:#9ca3af">File Size</td><td style="padding:6px">{{ event.file_size }} bytes</td></tr>
+  </table>
+  <div style="margin-top:20px;padding:12px;background:#12151f;border-radius:6px;font-size:12px;color:#9ca3af">
+    <strong>Heuristic Features:</strong><br>
+    {% for k, v in features.items %}{{ k }}: {{ v }}<br>{% endfor %}
+  </div>
+  <p style="margin-top:20px;font-size:12px;color:#6b7280">
+    Review and triage this alert in the FIM Monitor dashboard.
+  </p>
+</div>
+</body>
+</html>

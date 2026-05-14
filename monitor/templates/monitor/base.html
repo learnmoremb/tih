@@ -1,0 +1,66 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FIM Monitor{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="icon">🛡</div>
+      <div>
+        <div class="name">FIM Monitor</div>
+        <div class="sub">File Integrity</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">Overview</div>
+      <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <span class="nav-icon">📊</span> Dashboard
+      </a>
+      <a href="{% url 'alerts' %}" class="nav-item {% if request.resolver_match.url_name == 'alerts' %}active{% endif %}">
+        <span class="nav-icon">🔔</span> Alerts
+      </a>
+      <a href="{% url 'events' %}" class="nav-item {% if request.resolver_match.url_name == 'events' %}active{% endif %}">
+        <span class="nav-icon">📋</span> Events
+      </a>
+      <a href="{% url 'watched_paths' %}" class="nav-item {% if request.resolver_match.url_name == 'watched_paths' %}active{% endif %}">
+        <span class="nav-icon">📁</span> Folders
+      </a>
+
+      <div class="nav-label" style="margin-top:12px">System</div>
+      <a href="/api/" class="nav-item"><span class="nav-icon">⚡</span> REST API</a>
+      <a href="/admin/" class="nav-item"><span class="nav-icon">⚙</span> Admin</a>
+      <a href="{% url 'clear_events' %}" class="nav-item"><span class="nav-icon">🗑</span> Clear Events</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="ws-pill" id="ws-status">
+        <div class="dot"></div> Connecting…
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <div class="main">
+    <header class="topbar">
+      <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+      {% block topbar_extra %}{% endblock %}
+    </header>
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+</div>
+
+<script src="{% static 'js/fim.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+{% extends "monitor/base.html" %}
+{% block title %}Alerts — FIM Monitor{% endblock %}
+{% block page_title %}Open Alerts{% endblock %}
+
+{% block topbar_extra %}
+  <span style="font-size:12px;color:var(--muted)">
+    {{ alerts|length }} alert{{ alerts|length|pluralize }} requiring attention
+  </span>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>Active Alerts</h2>
+    <span class="pill">{{ alerts|length }} open</span>
+  </div>
+  <div class="card-body tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Raised</th>
+          <th>Severity</th>
+          <th>Event</th>
+          <th>File Path</th>
+          <th>RF Score</th>
+          <th>Email</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr>
+          <td class="mono" style="color:var(--muted)">{{ a.id }}</td>
+          <td class="mono" style="color:var(--muted);white-space:nowrap">{{ a.created_at|date:"m-d H:i" }}</td>
+          <td><span class="sev sev-{{ a.event.severity }}">{{ a.event.severity }}</span></td>
+          <td><span class="ev ev-{{ a.event.event_type }}">{{ a.event.event_type }}</span></td>
+          <td class="mono path-cell" title="{{ a.event.file_path }}">{{ a.event.file_path }}</td>
+          <td class="mono" style="color:var(--muted)">{{ a.event.confidence|floatformat:3 }}</td>
+          <td>
+            {% if a.email_sent %}
+              <span style="color:var(--green);font-size:12px;font-weight:600">✓ Sent</span>
+            {% else %}
+              <span style="color:var(--muted);font-size:12px">—</span>
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap">
+            <a class="btn" href="/api/alerts/{{ a.id }}/acknowledge/" style="margin-right:4px">Ack</a>
+            <a class="btn btn-primary" href="/api/alerts/{{ a.id }}/resolve/" style="margin-right:4px">Resolve</a>
+            <a class="btn btn-danger" href="/api/alerts/{{ a.id }}/false_positive/">FP</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td class="empty" colspan="8">No open alerts — system is clean.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
