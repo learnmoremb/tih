@@ -33,8 +33,12 @@ for /f "usebackq tokens=1,* delims==" %%A in (`findstr /v "^#" .env ^| findstr /
 
 :: ── Redis check ───────────────────────────────────────────────────────────────
 echo [FIM] Checking Redis...
-redis-cli ping >nul 2>&1
-if errorlevel 1 (
+set REDIS_CLI=
+memurai-cli ping >nul 2>&1 && set REDIS_CLI=memurai-cli
+if not defined REDIS_CLI (
+    redis-cli ping >nul 2>&1 && set REDIS_CLI=redis-cli
+)
+if not defined REDIS_CLI (
     echo [FIM] Redis is not running.
     echo.
     echo     Option 1 - Memurai ^(recommended^):
@@ -48,7 +52,7 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-echo [FIM] Redis OK
+echo [FIM] Redis OK ^(%REDIS_CLI%^)
 
 :: ── Migrations ───────────────────────────────────────────────────────────────
 echo [FIM] Running migrations...
@@ -62,7 +66,7 @@ if errorlevel 1 ( echo [FIM] Setup failed & pause & exit /b 1 )
 
 :: ── Flush stale Celery task queue ─────────────────────────────────────────────
 echo [FIM] Flushing stale task queue...
-redis-cli DEL celery >nul 2>&1
+%REDIS_CLI% DEL celery >nul 2>&1
 
 :: ── Celery worker ─────────────────────────────────────────────────────────────
 echo [FIM] Starting Celery worker...
